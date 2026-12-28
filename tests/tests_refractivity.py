@@ -3,6 +3,7 @@ from __future__ import print_function
 from radiotools.atmosphere import refractivity
 from radiotools import helper
 import unittest
+import warnings
 import numpy as np
 
 axis = helper.spherical_to_cartesian(np.deg2rad(80), 0)
@@ -27,6 +28,15 @@ class RefractivityTests(unittest.TestCase):
         self.assertTrue(np.allclose(refractivities, np.array([0.00030889595670082067, 0.000282411093234063, 0.000258794023252093,
             0.00023771311586077572, 0.0002188753498864094, 0.0002020187326970188, 0.0001865660513275855, 0.0001719832852117586,
             0.00015860798388484651, 0.00014650532450181743])))
+
+    def test_arrays_with_one_element(self):
+        with warnings.catch_warnings():
+            # an error since numpy 2.4
+            warnings.filterwarnings("error", message="Conversion of an array", category=DeprecationWarning)
+            for func, args in [(tab_flat.get_refractivity_for_height_tabulated, ()),
+                               (tab_flat.get_integrated_refractivity_for_height_tabulated, ()),
+                               (tab_curved.get_integrated_refractivity_for_distance, (np.deg2rad(80),))]:
+                np.testing.assert_allclose(func(np.array([1234.]), *args), func(1234., *args))
 
     def test_num_cal(self):
         refractivities = []

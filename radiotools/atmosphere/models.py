@@ -653,7 +653,7 @@ class Atmosphere():
 
 
     def __get_arguments(self, mask, *args):
-        return [np.full(np.sum(mask), a) if np.shape(a) == () else a[mask] for a in args]
+        return [np.full(np.sum(mask), a) if np.size(a) == 1 else a[mask] for a in args]
 
 
     def get_atmosphere(self, zenith, h_low=0., h_up=np.inf, observation_level=0):
@@ -796,8 +796,8 @@ class Atmosphere():
 
         for i in range(len(tmp)):
 
-            t_h_low = h_low if np.array(h_low).size == 1 else h_low[i]
-            t_h_up = h_up if np.array(h_up).size == 1 else h_up[i]
+            t_h_low = np.array(h_low).item() if np.size(h_low) == 1 else h_low[i]
+            t_h_up = np.array(h_up).item() if np.size(h_up) == 1 else h_up[i]
             z = zenith[i]
             if hasattr(observation_level, "__len__"):
                 o = observation_level[i]
@@ -819,7 +819,8 @@ class Atmosphere():
 
             tmp[i] = full_atm
 
-        return tmp
+        # a single value for a single zenith angle
+        return tmp[0] if len(tmp) == 1 else tmp
 
 
     def _get_atmosphere_flat(self, zenith, h=0):
@@ -873,8 +874,8 @@ class Atmosphere():
             # finding root e.g., distance for given xmax (when difference is 0)
             dxmax_geo = optimize.brentq(ftmp, -1e3, x0 + 2e4, xtol=1e-6, args=(zenith[i], X[i]))
 
-            height[i] = get_height_above_ground(
-                dxmax_geo, zenith[i], observation_level=observation_level) + observation_level
+            height[i] = np.squeeze(get_height_above_ground(
+                dxmax_geo, zenith[i], observation_level=observation_level) + observation_level)
 
         return height
 
@@ -888,7 +889,7 @@ class Atmosphere():
             h = get_height_above_ground(
                 d, zenith, observation_level=observation_level) + observation_level
             tmp = self._get_atmosphere_taylor(
-                np.array([zenith]), h_low=np.array([h]), observation_level=observation_level)
+                np.array([zenith]), h_low=np.array([h]), observation_level=observation_level)[0]
             dtmp = tmp - xmax
             return dtmp
 

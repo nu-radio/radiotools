@@ -265,7 +265,7 @@ class RefractivityTable(object):
             return self._refractivity_at_sea_level
 
         fidx = (h - self._heights[0]) / self._height_increment
-        idx = int(fidx)
+        idx = int(np.squeeze(fidx))
         f = fidx - idx
 
         # if height is out of table (right edge): interpolate
@@ -285,7 +285,7 @@ class RefractivityTable(object):
             return self._refractivity_at_sea_level
 
         fidx = (h - self._heights[0]) / self._height_increment
-        idx = int(fidx)
+        idx = int(np.squeeze(fidx))
         f = fidx - idx
 
         # if height is out of table (right edge): interpolate
@@ -316,7 +316,7 @@ class RefractivityTable(object):
                 d, np.rad2deg(zenith)))
 
         distance_idx = (d - self._distances[zenith_idx][0]) / self._distance_increment
-        idx = int(distance_idx)
+        idx = int(np.squeeze(distance_idx))
 
         # if distance is out of table (right edge): interpolate
         if not idx < len(self._distances[zenith_idx]) - 1:

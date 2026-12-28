@@ -2,7 +2,9 @@ from __future__ import print_function
 
 from radiotools.atmosphere import models as atmos
 
+import itertools
 import unittest
+import warnings
 import numpy as np
 
 
@@ -190,6 +192,31 @@ class AtmosphereTests(unittest.TestCase):
 
         for i in range(len(zeniths)):
             self.assertAlmostEqual(atm1[i], atm2[i], delta=2e-5 * atm1[i])
+
+    def test_constants(self):
+        atm = atmos.Atmosphere()
+        zeniths = np.arccos(np.linspace(0, 1, atm.number_of_zeniths))
+        with warnings.catch_warnings():
+            # an error since numpy 2.4
+            warnings.filterwarnings("error", message="Conversion of an array", category=DeprecationWarning)
+            np.testing.assert_allclose(atm._Atmosphere__get_a(zeniths[100]), atm.a[100])
+
+    def test_arrays_with_one_element(self):
+        height = 1e3
+        for kwargs in [{"curved": False}, {"curved": True}, {"curved": True, "zenith_numeric": 0}]:
+            atm = atmos.Atmosphere(**kwargs)
+            with warnings.catch_warnings():
+                # an error since numpy 2.4
+                warnings.filterwarnings("error", message="Conversion of an array", category=DeprecationWarning)
+                for z, x, h in itertools.product([zen, np.array([zen])], [xmax, np.array([xmax])], [height, np.array([height])]):
+                    np.testing.assert_allclose(atm.get_atmosphere(z, h), atm.get_atmosphere(zen, height))
+                    np.testing.assert_allclose(atm.get_vertical_height(z, x), atm.get_vertical_height(zen, xmax))
+                    np.testing.assert_allclose(
+                        atm.get_distance_xmax_geometric(z, x, height), atm.get_distance_xmax_geometric(zen, xmax, height))
+
+        # the observation level can only be an array for the numerical calculation
+        np.testing.assert_allclose(
+            atm.get_vertical_height(zen, xmax, np.array([height])), atm.get_vertical_height(zen, xmax, height))
 
 #
 #     def test_atmosphere_above_height_for_flat_atm(self):

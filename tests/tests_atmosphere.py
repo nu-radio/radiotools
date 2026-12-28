@@ -1,5 +1,8 @@
 from __future__ import print_function
 
+import os
+import tempfile
+
 from radiotools.atmosphere import models as atmos
 
 import unittest
@@ -10,7 +13,44 @@ zen = np.deg2rad(70)
 xmax = 800.  # g/cm2
 
 
+def write_gdas_file(filename, model):
+    """ Writes the parameters of a built-in model in the format of CORSIKA's gdastool """
+    params = atmos.atm_models[model]
+    heights = np.arange(0, 5e4, 100)
+    with open(filename, "w") as f:
+        f.write("# atmospheric parameters ATMLAY, A, B, C respectively\n")
+        for values in [np.append(0, params["h"]) * 1e2, params["a"] * 1e-4, params["b"] * 1e-4, params["c"] * 1e2]:
+            f.write(" ".join("%.16e" % v for v in values) + "\n")
+        f.write("# atmospheric height [m] and refractive index columns\n")
+        for h, n in zip(heights, atmos.get_n(heights, model=model)):
+            f.write("%.16e %.16e\n" % (h, n))
+
+
+def get_curved_atmosphere(**kwargs):
+    try:
+        return atmos.Atmosphere(**kwargs)
+    except SystemExit:  # the constants were calculated
+        return atmos.Atmosphere(**kwargs)
+
+
 class AtmosphereTests(unittest.TestCase):
+
+    def test_gdas_file(self):
+        model = 33  # differs from the default model
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "gdas.dat")
+            write_gdas_file(filename, model)
+            atm_gdas = get_curved_atmosphere(gdas_file=filename)
+        atm_model = get_curved_atmosphere(model=model)
+
+        zeniths = np.deg2rad([0, 45, 70, 79, 81, 85])  # taylor expansion below 80 deg, numerical calculation above
+        for h in [0, 1400, 5000, 15000]:
+            np.testing.assert_allclose(atm_gdas.get_atmosphere(zeniths, h), atm_model.get_atmosphere(zeniths, h), rtol=1e-8)
+
+        for x in [300, 600]:
+            np.testing.assert_allclose(
+                atm_gdas.get_distance_xmax_geometric(zeniths, x, 1400),
+                atm_model.get_distance_xmax_geometric(zeniths, x, 1400), rtol=1e-8)
 
     # this is a rather weak test checking if the observation_level is used in the calculation at all
     def test_geometric_distance_to_xmax_for_different_obs_lvl(self):

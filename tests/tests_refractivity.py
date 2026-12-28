@@ -1,5 +1,8 @@
 from __future__ import print_function
 
+import os
+import tempfile
+
 from radiotools.atmosphere import refractivity
 from radiotools import helper
 import unittest
@@ -10,6 +13,22 @@ tab_flat = refractivity.RefractivityTable(27)
 tab_curved = refractivity.RefractivityTable(27, curved=True, number_of_zenith_bins=100)
 
 class RefractivityTests(unittest.TestCase):
+
+    def test_gdas_files_with_the_same_name(self):
+        point, core = axis * 2e4, np.array([0, 0, 0])
+        heights = np.arange(0, 4e4, 100)
+        for scale_height in [8000, 6000]:
+            with tempfile.TemporaryDirectory() as folder:
+                filename = os.path.join(folder, "gdas.dat")
+                with open(filename, "w") as f:
+                    f.write("header\n" * 6)  # the density parameters are not used here
+                    for h in heights:
+                        f.write("%.8e %.15e\n" % (h, 1 + 3e-4 * np.exp(-h / scale_height)))
+                table = refractivity.RefractivityTable(gdas_file=filename, curved=True, number_of_zenith_bins=100)
+
+            np.testing.assert_allclose(
+                table.get_refractivity_between_two_points_tabulated(point, core),
+                table.get_refractivity_between_two_points_numerical(point, core), rtol=1e-2)
 
     def test_compare_tabs_for_flat_table(self):
         heights = np.arange(0, 5e4, 1e3)

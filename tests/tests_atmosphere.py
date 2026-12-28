@@ -52,6 +52,16 @@ class AtmosphereTests(unittest.TestCase):
                 atm_gdas.get_distance_xmax_geometric(zeniths, x, 1400),
                 atm_model.get_distance_xmax_geometric(zeniths, x, 1400), rtol=1e-8)
 
+    def test_two_gdas_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            filenames = [os.path.join(folder, "gdas_%i.dat" % model) for model in [27, 33]]
+            write_gdas_file(filenames[0], 27)
+            write_gdas_file(filenames[1], 33)
+            atm = atmos.Atmosphere(gdas_file=filenames[0], curved=False)
+            before = atm.get_density(zen, xmax)
+            atmos.Atmosphere(gdas_file=filenames[1], curved=False)
+            self.assertEqual(atm.get_density(zen, xmax), before)
+
     # this is a rather weak test checking if the observation_level is used in the calculation at all
     def test_geometric_distance_to_xmax_for_different_obs_lvl(self):
         atm = atmos.Atmosphere()

@@ -474,7 +474,8 @@ class Atmosphere():
             self._is_gdas = False
         else:
             self._is_gdas = True
-            self.model = add_gdas_model(gdas_file)
+            # an own id for each file, otherwise it replaces the profile of an earlier Atmosphere
+            self.model = add_gdas_model(gdas_file, gdas_model_id=max(99, max(atm_models) + 1))
             self.n0 = None
             # array(height, n)
             self.n_h = add_refractive_index_profile(gdas_file)

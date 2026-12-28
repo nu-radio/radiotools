@@ -2,6 +2,7 @@ from radiotools.atmosphere import models as atm
 from radiotools import helper
 
 import numpy as np
+import hashlib
 import sys
 import os
 
@@ -213,8 +214,11 @@ class RefractivityTable(object):
 
         basedir = os.path.dirname(os.path.abspath(__file__))
         if self._read_profile_from_gdas:
-            fname_tmp = "refractivity_%.0f_%s.npz" % (
-                self._refractivity_at_sea_level * 1e6, self._gdas_file_name.replace(".DAT", ""))
+            # different profiles can have the same file name
+            checksum = hashlib.md5(self._heights.tobytes() + self._refractivity_table.tobytes()).hexdigest()
+            fname_tmp = "refractivity_%.0f_%s_%s_%d_%d.npz" % (
+                self._refractivity_at_sea_level * 1e6, self._gdas_file_name.replace(".DAT", ""), checksum,
+                self._number_of_zenith_bins, self._distance_increment)
         else:
             fname_tmp = "refractivity_%02d_%.0f_%d_%d.npz" % (
                 self._atm_model, self._refractivity_at_sea_level * 1e6, self._number_of_zenith_bins, self._distance_increment)
